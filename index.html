@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>あちらのお客様からですし！</title>
+<style>
+  body {
+    background: #efe6d8; /* シャリが見やすい和紙色 */
+    font-family: monospace;
+    text-align: center;
+  }
+  canvas {
+    background: #f8f3ea; /* ほんのり色付き背景 */
+    border: 4px solid #333;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h2>🍣 あちらのお客様からですし！ 🍣</h2>
+<p>寿司だけに、ですし。｜クリック / Space で操作</p>
+
+<canvas id="game" width="640" height="220"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// =====================
+// 寿司ネタ（PNG）
+// =====================
+const sushiTypes = [
+  { name: "いくら", src: "いくらのお寿司.png", speed: 9.8, brake: 0.32 },
+  { name: "うに",   src: "うにのお寿司.png",   speed: 10.8, brake: 0.38 },
+  { name: "えび",   src: "えびのお寿司.png",   speed: 9.6, brake: 0.30 },
+  { name: "たまご", src: "たまごのお寿司.png", speed: 9.0, brake: 0.25 },
+  { name: "まぐろ", src: "まぐろのお寿司.png", speed: 10.2, brake: 0.34 }
+];
+
+sushiTypes.forEach(s => {
+  const img = new Image();
+  img.src = s.src;
+  s.img = img;
+});
+
+function randomSushi() {
+  return sushiTypes[Math.floor(Math.random() * sushiTypes.length)];
+}
+
+let currentSushi = randomSushi();
+
+// =====================
+// 状態
+// =====================
+let sushi = {
+  x: 60,
+  y: 145,
+  speed: 0,
+  moving: false,
+  falling: false
+};
+
+const customer = { x: 420 };
+let message = "クリックで寿司を送るですし！";
+
+// =====================
+// 描画
+// =====================
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // カウンター
+  ctx.fillStyle = "#d8b98a";
+  ctx.fillRect(0, 170, canvas.width, 20);
+
+  // 客
+  ctx.fillStyle = "#ffcc66";
+  ctx.fillRect(customer.x - 20, 100, 40, 60);
+  ctx.fillStyle = "#000";
+  ctx.fillText("客", customer.x - 8, 135);
+
+  // 寿司
+  ctx.drawImage(currentSushi.img, sushi.x - 16, sushi.y - 16, 32, 32);
+
+  // テキスト
+  ctx.fillText(`ネタ：${currentSushi.name}`, 20, 30);
+  ctx.fillText(message, 20, 55);
+}
+
+// =====================
+// 更新
+// =====================
+function update() {
+  if (sushi.moving) {
+    sushi.x += sushi.speed;
+    sushi.speed *= 0.985;
+
+    if (sushi.speed < 0.15) {
+      sushi.moving = false;
+      judge();
+    }
+  }
+
+  if (sushi.falling) {
+    sushi.y += 6;
+    if (sushi.y > canvas.height) reset();
+  }
+}
+
+// =====================
+// 判定
+// =====================
+function judge() {
+  const dist = Math.abs(sushi.x - customer.x);
+
+  if (dist < 22) {
+    message = `🎉 ${currentSushi.name}、ナイスですし！`;
+    setTimeout(reset, 900);
+  } else if (sushi.x > canvas.width - 40) {
+    message = "😂 行き過ぎですし！";
+    sushi.falling = true;
+  } else {
+    message = "惜しいですし！";
+    setTimeout(reset, 700);
+  }
+}
+
+// =====================
+// 操作
+// =====================
+function action() {
+  if (sushi.falling) return;
+
+  if (!sushi.moving) {
+    sushi.speed = currentSushi.speed;
+    sushi.moving = true;
+    message = "シュッーーーですし！";
+  } else {
+    sushi.speed *= currentSushi.brake;
+    message = "止まれですし！";
+  }
+}
+
+canvas.addEventListener("click", action);
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") action();
+});
+
+// =====================
+// リセット
+// =====================
+function reset() {
+  sushi.x = 60;
+  sushi.y = 145;
+  sushi.speed = 0;
+  sushi.moving = false;
+  sushi.falling = false;
+  currentSushi = randomSushi();
+  message = "もう一回ですし！";
+}
+
+// =====================
+// ループ
+// =====================
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
